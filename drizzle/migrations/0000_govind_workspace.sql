@@ -1,0 +1,11 @@
+CREATE TABLE public.conversations (user_id uuid PRIMARY KEY, messages jsonb NOT NULL DEFAULT '[]'::jsonb, updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.conversations TO authenticated;
+GRANT ALL ON public.conversations TO service_role;
+ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Own conversation" ON public.conversations FOR ALL TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
+CREATE TABLE public.saved_prompts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, title text NOT NULL, content text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX saved_prompts_owner_date_idx ON public.saved_prompts(user_id, created_at DESC, id);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.saved_prompts TO authenticated;
+GRANT ALL ON public.saved_prompts TO service_role;
+ALTER TABLE public.saved_prompts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Own prompts" ON public.saved_prompts FOR ALL TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));

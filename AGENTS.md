@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App architecture
+- Use TanStack Start file routes with shared dashboard UI under src/components; keep AI model calls server-side through the Lovable AI Gateway SDK to protect credentials.
+- Compose chatbot transcript, markdown, loading and composer from AI Elements to preserve streaming and accessible input behavior.

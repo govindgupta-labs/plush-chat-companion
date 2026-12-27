@@ -1,23 +1,39 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CreativeHub } from "@/components/creative-hub";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { error?: string; error_description?: string } => ({
+    ...(typeof search["error"] === "string" ? { error: search["error"] } : {}),
+    ...(typeof search["error_description"] === "string"
+      ? { error_description: search["error_description"] }
+      : {}),
+  }),
+  head: () => ({
+    meta: [
+      { title: "Dashboard · AI Creative Hub" },
+      {
+        name: "description",
+        content:
+          "Discover AI tools, create powerful prompts and meet GOVIND, your intelligent creative partner.",
+      },
+      { property: "og:title", content: "AI Creative Hub" },
+      {
+        property: "og:description",
+        content: "Your ideas. Your tools. A world of creative possibility.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const search = Route.useSearch();
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <CreativeHub
+      authError={search.error ? (search.error_description ?? "Please try signing in again.") : ""}
+    />
   );
 }
