@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storyboard Studio · AI Creative Hub</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:32px 5%;background:#121119;color:#faf8ff;font:16px/1.5 system-ui}header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #393541;padding-bottom:20px}small,summary{color:#bca4ff}h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.055em;line-height:1.1;margin:32px 0 12px}p,label{color:#c9c5d5}main{display:grid;grid-template-columns:31% 1fr;align-items:start;gap:28px;margin-top:32px}aside,article{background:#201e29;border:1px solid #383444;border-radius:18px;padding:20px}input,select,button{font:inherit;border-radius:9px;padding:10px;border:1px solid #524c60;background:#16151d;color:white}input,select{width:100%;margin:5px 0 15px}button,summary{cursor:pointer}button:hover{border-color:white}#save{background:#c1a5ff;color:#201332;font-weight:650}article{margin-top:14px;border-left:4px solid #b999ff}article:nth-child(even){border-left-color:#76dac6}h3{margin:6px 0}article p{margin:6px 0 12px}nav{font-size:14px}details p{overflow-wrap:anywhere}#status{color:#85e4ce}#rail{display:flex;gap:4px;margin-top:12px}#rail span{background:#ae91fa;height:6px;border-radius:8px}#rail span:nth-child(even){background:#76dac6}@media(max-width:760px){main{grid-template-columns:1fr}}@media print{body,article,article p{background:white;color:black}aside,button,nav{display:none}main{display:block}article{break-inside:avoid}details p{display:block}}
+</style>
+<header><b>✦ &nbsp; AI Creative Hub</b><small>GOVIND &nbsp; / &nbsp; VIDEO TOOLS</small></header>
+<h1>Storyboard Studio</h1>
+<p>Turn one brief into a timed shot list. Expand a scene to get its video prompt.</p>
+<main><aside id="brief">
+<label>Subject<input id="subject" maxlength="120" value="Mumbai in 2050"></label>
+<label>Key detail<input id="detail" maxlength="160" value="A solar ferry crossing the harbour"></label>
+<label>Audience<input id="audience" maxlength="80" value="Curious travellers"></label>
+<label>Closing message<input id="closeLine" maxlength="120" value="Where would you go first?"></label>
+<label>Visual style<select id="styleName"><option>Cinematic documentary</option><option>Premium product film</option><option>Editorial motion graphics</option></select></label>
+<label>Format<select id="ratio"><option>4:5 · LinkedIn</option><option>9:16 · Vertical</option><option>16:9 · Landscape</option></select></label>
+<label>Duration<select id="duration"><option>35</option><option>30</option><option>40</option></select></label>
+<small>Seconds · 5 scenes<br>Local templates. No AI credits or uploads. Changes last until you reload.</small></aside>
+<section><nav><b id="total"></b><button id="copy">Copy plan</button><button id="save">Download TXT ↓</button></nav>
+<div id="rail" aria-hidden="true"></div><div role="status" id="status"></div><div id="shots"></div></section></main>
+<script>
+const $=id=>document.getElementById(id)
+const styles=[
+ ['Open on a wide location shot','Follow the subject at eye level','Slowly push in on a revealing detail','Track sideways to show the wider setting','Hold on a stable wide shot'],
+ ['Reveal the silhouette in rim light','Orbit the subject on a neutral set','Use a macro shot with soft side light','Pull back to show the full design in use','Lock off a centred hero shot'],
+ ['Build a bold geometric silhouette','Introduce a second layer with depth','Isolate the key element with a colour shift','Reassemble the composition in a wider frame','Resolve into a still graphic with open space']
+]
+let plan=''
+function render(){
+ const value=id=>$(id).value.trim()||$(id).defaultValue||'Unspecified'
+ const subject=value('subject'),detail=value('detail'),seconds=Number(value('duration'))
+ const shots=styles[$('styleName').selectedIndex],format=value('ratio'),style=value('styleName')
+ const beats=['Hook','Context','Detail','Reveal','Close']
+ const lines=['What if you could see '+subject+' up close?',subject,'Look closer. '+detail,detail+' — in the world of '+subject,value('closeLine')]
+ const cuts=[0,Math.round(seconds*.14),Math.round(seconds*.34),Math.round(seconds*.57),Math.round(seconds*.8),seconds]
+ const time=s=>'00:'+String(s).padStart(2,'0')
+ const meta=[subject,value('audience'),style,format,seconds+' seconds']
+ plan=meta.join(' | ')+'\nAdd captions in editing. Use the same reference image across shots.\n'
+ $('total').textContent=seconds+' sec · 5 shots'
+ $('shots').replaceChildren();$('rail').replaceChildren();$('status').textContent=''
+ beats.forEach((beat,i)=>{
+  const length=cuts[i+1]-cuts[i],range=time(cuts[i])+' – '+time(cuts[i+1])
+  const focus=[subject,subject,detail,detail+' in context',subject][i]
+  const prompt=[style,format,length+' seconds','For '+value('audience'),'Subject: '+subject,'Focus: '+focus,shots[i],'Keep colours, lighting and subject appearance consistent. One continuous take. No generated lettering or watermarks. Leave space for captions.'].join('. ')
+  const article=document.createElement('article')
+  function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+  add(article,'small',range+'  /  '+length+'s')
+  add(article,'h3',beat+' · '+shots[i])
+  add(article,'p','Caption: '+lines[i])
+  const panel=add(article,'details','');add(panel,'summary','Video prompt');add(panel,'p',prompt)
+  $('shots').append(article);add($('rail'),'span','').style.flex=length
+  plan+='\n'+range+' | '+beat+'\n'+prompt+'\nCaption: '+lines[i]+'\n'
+ })
+}
+$('brief').addEventListener('input',render);render()
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(plan);$('status').textContent='Plan copied.'}catch{$('status').textContent='Clipboard unavailable. Use Download TXT.'}}
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([plan],{type:'text/plain;charset=utf-8'}));a.download='storyboard.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+</script></html>
