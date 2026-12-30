@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creative Studio · AI Creative Hub</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1240px;padding:24px 4%;background:#12111b;color:#faf8ff;font:16px/1.5 system-ui,sans-serif}
+header,nav,.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid #373347;padding-bottom:18px}
+a{color:#d5c4ff;text-underline-offset:4px}
+h1{font-size:clamp(34px,4vw,54px);letter-spacing:-.05em;margin:26px 0 0;line-height:1.1}
+p{color:#ccc8db;margin:9px 0 18px}
+small{color:#93e4cf;letter-spacing:.07em;font-size:12px;font-weight:bold}
+nav{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0 20px}
+button,select,input,textarea{background:#17151f;border:1px solid #4a455d;border-radius:10px;font:inherit;padding:10px 12px;color:inherit}
+button{cursor:pointer;font-weight:600;font-size:14px}
+button:hover{border-color:#c4a7ff}
+button[aria-pressed=true],#save{background:#c7acff;color:#211537}
+nav button{padding:13px 8px}
+:focus-visible{outline:3px solid #82e7d2;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(270px,34%) minmax(0,1fr);align-items:start;gap:22px}
+aside,section{background:#201e2c;border-radius:20px;border:1px solid #373345;padding:22px}
+h2{font-size:21px;margin:0;letter-spacing:-.02em}
+label{display:block;margin-top:14px;color:#ded9ed;font-size:14px;font-weight:500}
+input,select,textarea{width:100%;margin-top:6px;font-size:16px;color:#fff}
+textarea{resize:vertical;display:block}
+article{padding:14px 0;border-top:1px solid #423a54}
+article p{margin:5px 0 0;overflow-wrap:anywhere;white-space:pre-wrap;color:#ece8f5}
+article b{color:#c9b1ff}
+#status{color:#92e3cf;font-size:14px;margin:8px 0}
+#brief p,footer{font-size:13px;color:#aaa5bb;margin:18px 0 0}
+#actions{display:flex;gap:6px}
+@media(max-width:800px){main{grid-template-columns:1fr}nav{grid-template-columns:1fr 1fr}aside,section{padding:16px}body{padding:16px}}
+</style>
+<header><strong>✦ &nbsp; AI Creative Hub</strong><a href="storyboard.html">Storyboard Studio ↗</a></header>
+<h1>Creative Studio</h1>
+<p>Use one brief to plan a deck, direct a product shot, script a video and schedule posts.</p>
+<nav aria-label="Creative tools">
+<button data-mode="deck" aria-pressed="true">Presentation prompt</button>
+<button data-mode="image" aria-pressed="false">Image prompt</button>
+<button data-mode="video" aria-pressed="false">Video script</button>
+<button data-mode="social" aria-pressed="false">Social planner</button>
+</nav>
+<main>
+<aside id="brief"><div class="row"><h2>Your brief</h2><small>LOCAL ONLY</small></div>
+<label>Topic or product<input id="topic" maxlength="110" value="Solar ferries in Mumbai"></label>
+<label>Audience<input id="aud" maxlength="100" value="Daily commuters"></label>
+<label>Key detail<textarea rows="2" id="detail" maxlength="280">Solar panels on the roof power the cabin lights.</textarea></label>
+<label>Call to action<input id="cta" maxlength="110" value="Explore the proposed route"></label>
+<div id="options"></div>
+<p>Fictional example. Replace the sample details with verified information. Download before closing the page.</p></aside>
+<section><div class="row"><h2 id="heading"></h2><div id="actions"><button id="copy">Copy</button><button id="save">Save TXT ↓</button></div></div>
+<p id="hint"></p><div id="status" role="status"></div><div id="output"></div></section></main>
+<footer>Template-based planning tools. No API calls or uploads. Use the prompts with your preferred AI service. Review its privacy settings before sharing a brief.</footer>
+<script>
+function build(mode,b,o){
+  const {topic,aud,detail,cta}=b
+  if(mode==='deck'){
+    const core=[
+      ['Open',topic+' — state the decision facing '+aud+'.'],
+      ['Problem','Show one audience pain point. Use a labelled example if data is missing.'],
+      ['Proposal',detail+' Draw a simple annotated diagram.'],
+      ['Evidence','Show the strongest verified comparison. Leave the chart unfilled until a source is supplied.'],
+      ['Trade-offs','Compare costs, benefits and risks in three columns.'],
+      ['Next step',cta+'. Identify who acts and when.']
+    ]
+    if(+o.count>=8)core.splice(3,0,['Experience','Show the before and after journey for '+aud+'.'],['Operations','Map the steps needed to deliver the proposal.'])
+    if(+o.count===10)core.splice(7,0,['Dependencies','List the assumptions and owners to confirm.'],['Pilot','Define a small trial, success measure and review date.'])
+    return [['Deck prompt','Create a '+o.count+'-slide 16:9 '+o.tone+' presentation for '+aud+'. Use editable elements, a takeaway headline and speaker notes for every slide. Flag missing sources and never invent figures.'],...core.map(([k,v],i)=>['Slide '+(i+1)+' · '+k,v])]
+  }
+  if(mode==='image')return [
+    ['Subject',topic+'. Visual focus: '+detail+' Intended audience: '+aud+'.'],
+    ['Art direction',o.look==='Editorial photo'?'Natural textures, warm side light, candid editorial photography, 35 mm lens.':o.look==='Studio product'?'Isolate the focal object on a seamless backdrop. Softbox key, fine edge light, 85 mm lens.':'Layered paper shapes, crisp silhouettes, restrained teal and saffron palette, directional shadows.'],
+    ['Composition',o.frame+' frame. Place the subject in the '+(o.space==='Left'?'right':'left')+' two thirds. Keep the '+o.space.toLowerCase()+' third quiet for copy.'],
+    ['Avoid','No baked-in text, fake logos, watermark or duplicated objects. Preserve proportions.'],
+    ['Editing note','Add “'+cta+'” as editable text after generation.']
+  ]
+  if(mode==='video'){
+    const d=Number(o.seconds),cuts=[0,Math.round(d*.16),Math.round(d*.38),Math.round(d*.65),Math.round(d*.84),d]
+    const lines=['What could '+topic+' look like?', 'For '+aud+', the difference starts with one detail.',detail,'That’s the idea behind '+topic+'.',cta]
+    const shots=['Wide opening shot','Follow the audience in context','Close-up of the key detail','Pull back to reveal the subject','Hold on the subject with space for type']
+    const words=lines.join(' ').trim().split(/\s+/).length
+    return [['Voiceover guide',words+' words · '+d+' seconds · '+o.frame+'. '+(words>d*2.5?'Shorten the script for a comfortable read.':'Read aloud and adjust pauses to the shot timings.')],
+      ...lines.map((line,i)=>[cuts[i]+'–'+cuts[i+1]+'s · '+shots[i],line+(line.trim().split(/\s+/).length>(cuts[i+1]-cuts[i])*2.5?'\nTrim this line before recording.':'')])]
+  }
+  const date=new Date(o.start+'T12:00:00Z')
+  if(!Number.isFinite(date.getTime()))throw Error('Choose a valid start date.')
+  const posts=[
+    ['Question','What would you want to know about '+topic+'?','Poll with two choices'],
+    ['Detail',detail+' What would that mean for '+aud+'?','Annotated close-up'],
+    ['Walkthrough','Here’s one way to picture '+topic+'. '+detail,'Three panels showing the idea in use'],
+    ['Discussion','What should the team behind '+topic+' test first?','Short talking-head clip'],
+    ['Action',topic+' — '+cta,'Closing card with one clear action']
+  ]
+  return posts.map(([title,caption,visual],i)=>{
+    const day=new Date(date);day.setUTCDate(day.getUTCDate()+i*Number(o.gap))
+    return [day.toISOString().slice(0,10)+' · '+o.channel+' · '+title,caption+'\nVisual: '+visual]
+  })
+}
+</script>
+<script>
+const el=id=>document.getElementById(id)
+const now=new Date()
+const today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+const frames=['4:5','9:16','16:9','1:1']
+const modes={
+ deck:['Presentation prompt','Paste this outline into a presentation assistant.',['count','Slides',[6,8,10]],['tone','Approach',['strategy','educational','sales']]],
+ image:['Image prompt','Copy the prompt into an image generator. Keep the editing note for layout.',['look','Style',['Editorial photo','Studio product','Paper cutout']],['frame','Aspect ratio',frames],['space','Copy space',['Left','Right']]],
+ video:['Video script','Use the shot directions as cues. Record only the spoken lines.',['seconds','Seconds',[30,35,40]],['frame','Aspect ratio',frames]],
+ social:['Social planner','Five draft posts. Dates are suggestions and nothing is posted automatically.',['start','First post',null],['channel','Channel',['LinkedIn','Instagram','YouTube Shorts']],['gap','Days between posts',[1,2,3,7]]]
+}
+const prefs={deck:{},image:{},video:{},social:{}}
+let mode='deck',text=''
+function render(){
+  const b={}
+  el('output').replaceChildren()
+  el('status').textContent=''
+  text=''
+  el('save').disabled=el('copy').disabled=true
+  for(const k of ['topic','aud','detail','cta']){
+    b[k]=el(k).value.trim()
+    if(!b[k]){el('status').textContent='Complete all four brief fields to see the result.';return}
+  }
+  const o=prefs[mode]
+  for(const [id] of modes[mode].slice(2))o[id]=el(id).value
+  let rows
+  try{rows=build(mode,b,o)}catch(e){el('status').textContent=e.message;return}
+  for(const [title,body] of rows){
+    const article=document.createElement('article'),label=document.createElement('b'),p=document.createElement('p')
+    label.textContent=title;p.textContent=body;article.append(label,p);el('output').append(article)
+    text+=title+'\n'+body+'\n\n'
+  }
+  el('save').disabled=el('copy').disabled=false
+}
+function select(name){
+  mode=name
+  for(const button of document.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===name))
+  const [title,hint,...fields]=modes[name]
+  el('heading').textContent=title;el('hint').textContent=hint;el('options').replaceChildren()
+  for(const [id,caption,choices] of fields){
+    const label=document.createElement('label'),field=document.createElement(choices?'select':'input')
+    field.id=id;label.textContent=caption
+    if(choices)for(const v of choices)field.add(new Option(v,v))
+    else field.type='date'
+    field.value=prefs[name][id]??(choices?choices[0]:today)
+    label.append(field);el('options').append(label)
+  }
+  render()
+}
+for(const button of document.querySelectorAll('[data-mode]'))button.onclick=()=>select(button.dataset.mode)
+el('brief').addEventListener('input',render)
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text);el('status').textContent='Copied.'}catch{el('status').textContent='Copy unavailable. Choose Save TXT.'}}
+el('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
+ a.download=mode+'-brief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+select(mode)
+</script></html>
