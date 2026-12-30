@@ -216,6 +216,10 @@ export function CreativeHub({
               )}
             </div>
           ))}
+          <a className="nav-item" href="/storyboard.html" onClick={() => setMobileNav(false)}>
+            <LayoutTemplate size={19} aria-hidden="true" />
+            Storyboard Studio
+          </a>
         </nav>
         <div className="sidebar-bottom">
           <div className="upgrade-box">
